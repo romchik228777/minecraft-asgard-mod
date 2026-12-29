@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/handheld",
-  "textures": {
-    "layer0": "minecraft_asgard:item/mjolnir"
-  }
+  "parent": "minecraft_asgard:block/mjolnir"
 }

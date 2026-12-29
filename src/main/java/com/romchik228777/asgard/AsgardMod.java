@@ -9,6 +9,7 @@ public final class AsgardMod {
     public static final String MOD_ID = "minecraft_asgard";
 
     public AsgardMod() {
+        ModBlocks.register(FMLJavaModLoadingContext.get().getModEventBus());
         ModItems.register(FMLJavaModLoadingContext.get().getModEventBus());
         MinecraftForge.EVENT_BUS.register(AsgardEvents.class);
     }

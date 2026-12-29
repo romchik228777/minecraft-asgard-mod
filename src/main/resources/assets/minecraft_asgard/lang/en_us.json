@@ -1,8 +1,8 @@
 {
   "item.minecraft_asgard.mjolnir": "Mjolnir",
   "entity.minecraft_asgard.strange_npc": "Strange NPC",
-  "entity.minecraft_asgard.asgard_zombie": "Asgard Zombie",
-  "message.minecraft_asgard.teleported": "You have entered Asgard! Enter the throne room.",
+  "entity.minecraft_asgard.asgard_zombie": "Dignity Zombie",
+  "message.minecraft_asgard.teleported": "You have entered the palace of Asgard! Walk into the throne room.",
   "message.minecraft_asgard.rules_title": "Throne room rules of Asgard:",
   "message.minecraft_asgard.rule_hands": "1. Defeat the zombie with your bare hands.",
   "message.minecraft_asgard.rule_no_items": "2. Do not use items while attacking.",

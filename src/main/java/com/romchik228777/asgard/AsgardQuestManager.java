@@ -2,6 +2,7 @@ package com.romchik228777.asgard;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,10 +27,14 @@ public final class AsgardQuestManager {
     private static final String ZONE_ENTERED_TAG = AsgardMod.MOD_ID + ".zone_entered";
     private static final String ZOMBIE_SPAWNED_TAG = AsgardMod.MOD_ID + ".zombie_spawned";
     private static final String REWARDED_TAG = AsgardMod.MOD_ID + ".rewarded";
-    private static final int FLOOR_Y = 250;
-    private static final int PLAYER_Y = 251;
+    private static final int FLOOR_Y = 280;
+    private static final int PLAYER_Y = 281;
     private static final int ROOM_MIN = -8;
     private static final int ROOM_MAX = 8;
+    private static final int PALACE_MIN = -16;
+    private static final int PALACE_MAX = 16;
+    private static final int WALL_TOP = FLOOR_Y + 10;
+    private static final int ROOF_Y = FLOOR_Y + 11;
 
     private AsgardQuestManager() {
     }
@@ -40,8 +45,8 @@ public final class AsgardQuestManager {
 
     public static void markStrangeNpc(Villager villager) {
         villager.getPersistentData().putBoolean(STRANGE_NPC_TAG, true);
-        villager.setCustomName(Component.translatable("entity.minecraft_asgard.strange_npc"));
-        villager.setCustomNameVisible(true);
+        villager.setCustomName(null);
+        villager.setCustomNameVisible(false);
         villager.setNoAi(true);
         villager.setPersistenceRequired();
     }
@@ -59,8 +64,8 @@ public final class AsgardQuestManager {
 
         ServerLevel level = player.getServer().getLevel(Level.OVERWORLD);
         clearQuestZombies(level, player.getUUID());
-        buildThroneRoom(level);
-        player.teleportTo(level, 0.5, PLAYER_Y, 6.5, 180.0F, 0.0F);
+        buildPalace(level);
+        player.teleportTo(level, 0.5, PLAYER_Y, 14.5, 180.0F, 0.0F);
         player.fallDistance = 0.0F;
         player.displayClientMessage(Component.translatable("message.minecraft_asgard.teleported"), false);
     }
@@ -68,7 +73,7 @@ public final class AsgardQuestManager {
     public static boolean isInThroneRoom(BlockPos pos) {
         return pos.getX() >= ROOM_MIN && pos.getX() <= ROOM_MAX
                 && pos.getZ() >= ROOM_MIN && pos.getZ() <= ROOM_MAX
-                && pos.getY() >= FLOOR_Y && pos.getY() <= FLOOR_Y + 6;
+                && pos.getY() >= FLOOR_Y && pos.getY() <= FLOOR_Y + 10;
     }
 
     public static void onEnterThroneRoom(ServerPlayer player) {
@@ -126,7 +131,7 @@ public final class AsgardQuestManager {
         }
 
         zombie.moveTo(0.5, PLAYER_Y, -4.5);
-        zombie.setCustomName(Component.translatable("entity.minecraft_asgard.asgard_zombie"));
+        zombie.setCustomName(Component.translatable("entity.minecraft_asgard.asgard_zombie").withStyle(ChatFormatting.YELLOW));
         zombie.setCustomNameVisible(true);
         zombie.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         zombie.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
@@ -139,7 +144,8 @@ public final class AsgardQuestManager {
     }
 
     private static void clearQuestZombies(ServerLevel level, UUID owner) {
-        AABB roomArea = new AABB(-16, FLOOR_Y - 10, -16, 16, FLOOR_Y + 20, 16);
+        AABB roomArea = new AABB(PALACE_MIN - 2, FLOOR_Y - 10, PALACE_MIN - 2,
+                PALACE_MAX + 2, FLOOR_Y + 25, PALACE_MAX + 2);
         for (Zombie zombie : level.getEntitiesOfClass(Zombie.class, roomArea, entity ->
                 entity.getPersistentData().getBoolean(ASGARD_ZOMBIE_TAG)
                         && entity.getPersistentData().hasUUID(ZOMBIE_OWNER_TAG)
@@ -148,37 +154,163 @@ public final class AsgardQuestManager {
         }
     }
 
-    private static void buildThroneRoom(ServerLevel level) {
+    private static void buildPalace(ServerLevel level) {
+        clearOldRoom(level);
+        for (int x = PALACE_MIN; x <= PALACE_MAX; x++) {
+            for (int z = PALACE_MIN; z <= PALACE_MAX; z++) {
+                level.setBlock(new BlockPos(x, FLOOR_Y, z), Blocks.OBSIDIAN.defaultBlockState(), 2);
+                for (int y = FLOOR_Y + 1; y <= ROOF_Y; y++) {
+                    level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                }
+                level.setBlock(new BlockPos(x, ROOF_Y, z), Blocks.DARK_PRISMARINE.defaultBlockState(), 2);
+            }
+        }
+        buildOuterWalls(level);
+        buildThroneRoom(level);
+        buildEntranceHall(level);
+        buildTowers(level);
+        buildCentralRoof(level);
+        buildDecorations(level);
+    }
+
+    private static void clearOldRoom(ServerLevel level) {
         for (int x = ROOM_MIN; x <= ROOM_MAX; x++) {
             for (int z = ROOM_MIN; z <= ROOM_MAX; z++) {
-                level.setBlock(new BlockPos(x, FLOOR_Y, z), Blocks.OBSIDIAN.defaultBlockState(), 3);
-                level.setBlock(new BlockPos(x, FLOOR_Y + 5, z), Blocks.STONE_BRICKS.defaultBlockState(), 3);
-                for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 4; y++) {
-                    level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 3);
+                for (int y = 250; y <= 256; y++) {
+                    level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
                 }
             }
         }
-
-        for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 4; y++) {
-            for (int x = ROOM_MIN; x <= ROOM_MAX; x++) {
-                setWall(level, x, y, ROOM_MIN);
-                setWall(level, x, y, ROOM_MAX);
-            }
-            for (int z = ROOM_MIN + 1; z < ROOM_MAX; z++) {
-                setWall(level, ROOM_MIN, y, z);
-                setWall(level, ROOM_MAX, y, z);
-            }
-        }
-
-        level.setBlock(new BlockPos(0, FLOOR_Y + 1, -7), Blocks.GOLD_BLOCK.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(0, FLOOR_Y + 2, -7), Blocks.GOLD_BLOCK.defaultBlockState(), 3);
-        level.setBlock(new BlockPos(0, FLOOR_Y + 5, 0), Blocks.SEA_LANTERN.defaultBlockState(), 3);
     }
 
-    private static void setWall(ServerLevel level, int x, int y, int z) {
-        BlockState state = x == 0 && z == ROOM_MAX && y <= FLOOR_Y + 2
-                ? Blocks.AIR.defaultBlockState()
-                : Blocks.STONE_BRICKS.defaultBlockState();
-        level.setBlock(new BlockPos(x, y, z), state, 3);
+    private static void buildOuterWalls(ServerLevel level) {
+        for (int y = FLOOR_Y + 1; y <= WALL_TOP; y++) {
+            for (int x = PALACE_MIN; x <= PALACE_MAX; x++) {
+                setOuterWall(level, x, y, PALACE_MIN);
+                setOuterWall(level, x, y, PALACE_MAX);
+            }
+            for (int z = PALACE_MIN + 1; z < PALACE_MAX; z++) {
+                setOuterWall(level, PALACE_MIN, y, z);
+                setOuterWall(level, PALACE_MAX, y, z);
+            }
+        }
+    }
+
+    private static void setOuterWall(ServerLevel level, int x, int y, int z) {
+        BlockState state;
+        if (z == PALACE_MAX && x == 0 && y <= FLOOR_Y + 3) {
+            state = Blocks.AIR.defaultBlockState();
+        } else if (y == WALL_TOP) {
+            state = Blocks.GOLD_BLOCK.defaultBlockState();
+        } else if (y == FLOOR_Y + 1) {
+            state = Blocks.OBSIDIAN.defaultBlockState();
+        } else if (y >= FLOOR_Y + 4 && y <= FLOOR_Y + 7 && (x % 4 == 0 || z % 4 == 0)) {
+            state = Blocks.PURPLE_STAINED_GLASS.defaultBlockState();
+        } else {
+            state = Blocks.STONE_BRICKS.defaultBlockState();
+        }
+        level.setBlock(new BlockPos(x, y, z), state, 2);
+    }
+
+    private static void buildThroneRoom(ServerLevel level) {
+        for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 8; y++) {
+            for (int x = ROOM_MIN; x <= ROOM_MAX; x++) {
+                setInnerWall(level, x, y, ROOM_MIN);
+                setInnerWall(level, x, y, ROOM_MAX);
+            }
+            for (int z = ROOM_MIN + 1; z < ROOM_MAX; z++) {
+                setInnerWall(level, ROOM_MIN, y, z);
+                setInnerWall(level, ROOM_MAX, y, z);
+            }
+        }
+        for (int x = ROOM_MIN; x <= ROOM_MAX; x++) {
+            for (int z = ROOM_MIN; z <= ROOM_MAX; z++) {
+                level.setBlock(new BlockPos(x, FLOOR_Y + 9, z), Blocks.DARK_PRISMARINE.defaultBlockState(), 2);
+            }
+        }
+        level.setBlock(new BlockPos(0, FLOOR_Y + 9, 0), Blocks.SEA_LANTERN.defaultBlockState(), 2);
+    }
+
+    private static void setInnerWall(ServerLevel level, int x, int y, int z) {
+        BlockState state;
+        if (z == ROOM_MAX && x == 0 && y <= FLOOR_Y + 3) {
+            state = Blocks.AIR.defaultBlockState();
+        } else if (y == FLOOR_Y + 8) {
+            state = Blocks.GOLD_BLOCK.defaultBlockState();
+        } else if (y >= FLOOR_Y + 4 && y <= FLOOR_Y + 6 && (x % 4 == 0 || z % 4 == 0)) {
+            state = Blocks.PURPLE_STAINED_GLASS.defaultBlockState();
+        } else {
+            state = Blocks.STONE_BRICKS.defaultBlockState();
+        }
+        level.setBlock(new BlockPos(x, y, z), state, 2);
+    }
+
+    private static void buildEntranceHall(ServerLevel level) {
+        for (int z = 10; z <= 14; z += 4) {
+            for (int x : new int[]{-4, 4}) {
+                for (int y = FLOOR_Y + 1; y <= WALL_TOP; y++) {
+                    BlockState state = y == WALL_TOP
+                            ? Blocks.GOLD_BLOCK.defaultBlockState()
+                            : Blocks.STONE_BRICKS.defaultBlockState();
+                    level.setBlock(new BlockPos(x, y, z), state, 2);
+                }
+                level.setBlock(new BlockPos(x, ROOF_Y, z), Blocks.SEA_LANTERN.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    private static void buildTowers(ServerLevel level) {
+        for (int x : new int[]{PALACE_MIN + 2, PALACE_MAX - 2}) {
+            for (int z : new int[]{PALACE_MIN + 2, PALACE_MAX - 2}) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 13; y++) {
+                            level.setBlock(new BlockPos(x + dx, y, z + dz), Blocks.DARK_PRISMARINE.defaultBlockState(), 2);
+                        }
+                    }
+                }
+                for (int layer = 0; layer < 3; layer++) {
+                    int radius = 2 - layer;
+                    for (int dx = -radius; dx <= radius; dx++) {
+                        for (int dz = -radius; dz <= radius; dz++) {
+                            level.setBlock(new BlockPos(x + dx, FLOOR_Y + 14 + layer, z + dz),
+                                    Blocks.DARK_PRISMARINE.defaultBlockState(), 2);
+                        }
+                    }
+                }
+                level.setBlock(new BlockPos(x, FLOOR_Y + 17, z), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+            }
+        }
+    }
+
+    private static void buildCentralRoof(ServerLevel level) {
+        for (int layer = 0; layer < 5; layer++) {
+            int radius = 8 - layer * 2;
+            BlockState state = layer == 4
+                    ? Blocks.GOLD_BLOCK.defaultBlockState()
+                    : Blocks.DARK_PRISMARINE.defaultBlockState();
+            for (int x = -radius; x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    level.setBlock(new BlockPos(x, ROOF_Y + 1 + layer, z), state, 2);
+                }
+            }
+        }
+    }
+
+    private static void buildDecorations(ServerLevel level) {
+        level.setBlock(new BlockPos(0, FLOOR_Y + 1, -7), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+        level.setBlock(new BlockPos(0, FLOOR_Y + 2, -7), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+        level.setBlock(new BlockPos(0, FLOOR_Y + 1, -6), Blocks.PURPLE_WOOL.defaultBlockState(), 2);
+        for (int z = -5; z <= 7; z++) {
+            level.setBlock(new BlockPos(0, FLOOR_Y + 1, z), Blocks.PURPLE_CARPET.defaultBlockState(), 2);
+        }
+        for (int z : new int[]{-4, 0, 4}) {
+            for (int y = FLOOR_Y + 4; y <= FLOOR_Y + 6; y++) {
+                level.setBlock(new BlockPos(ROOM_MIN + 1, y, z), Blocks.PURPLE_WOOL.defaultBlockState(), 2);
+                level.setBlock(new BlockPos(ROOM_MAX - 1, y, z), Blocks.PURPLE_WOOL.defaultBlockState(), 2);
+            }
+        }
+        level.setBlock(new BlockPos(0, ROOF_Y, 12), Blocks.SEA_LANTERN.defaultBlockState(), 2);
+        level.setBlock(new BlockPos(0, ROOF_Y, -12), Blocks.SEA_LANTERN.defaultBlockState(), 2);
     }
 }

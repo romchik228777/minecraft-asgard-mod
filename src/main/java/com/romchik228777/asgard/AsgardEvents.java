@@ -33,7 +33,11 @@ public final class AsgardEvents {
     @SubscribeEvent
     public static void onVillagerJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Villager villager)
-                || event.getLevel().dimension() != Level.OVERWORLD || AsgardQuestManager.isStrangeNpc(villager)) {
+                || event.getLevel().dimension() != Level.OVERWORLD) {
+            return;
+        }
+        if (AsgardQuestManager.isStrangeNpc(villager)) {
+            AsgardQuestManager.markStrangeNpc(villager);
             return;
         }
 
