@@ -27,10 +27,10 @@ public class MjolnirItem extends BlockItem {
     private static final String CHARGE_TAG = AsgardMod.MOD_ID + ".charge";
     private static final String BOOST_UNTIL_TAG = AsgardMod.MOD_ID + ".boost_until";
     private static final String LAST_LIGHTNING_TAG = AsgardMod.MOD_ID + ".last_lightning";
-    private static final int MAX_CHARGE = 100;
-    private static final int BOOST_DURATION_TICKS = 300;
+    private static final int MAX_CHARGE = 60;
+    private static final int BOOST_DURATION_TICKS = 600;
     private static final int LIGHTNING_COOLDOWN_TICKS = 100;
-    private static final DustParticleOptions CHARGE_PARTICLE = new DustParticleOptions(new Vector3f(1.0F, 0.85F, 0.1F), 1.0F);
+    private static final DustParticleOptions CHARGE_PARTICLE = new DustParticleOptions(new Vector3f(0.65F, 0.8F, 1.0F), 1.0F);
 
     public MjolnirItem(Block block) {
         super(block, new Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
@@ -67,7 +67,7 @@ public class MjolnirItem extends BlockItem {
         return InteractionResult.FAIL;
     }
 
-    private void castLightningIfReady(Level level, Player player) {
+    protected void castLightningIfReady(Level level, Player player) {
         if (level.isClientSide()) {
             return;
         }
@@ -81,8 +81,12 @@ public class MjolnirItem extends BlockItem {
             player.displayClientMessage(Component.translatable("message.minecraft_asgard.lightning_cooldown", remaining), true);
         } else {
             data.putLong(LAST_LIGHTNING_TAG, now);
-            LightningAbility.cast(level, player);
+            castLightning(level, player);
         }
+    }
+
+    protected void castLightning(Level level, Player player) {
+        LightningAbility.cast(level, player);
     }
 
     @Override
@@ -108,14 +112,17 @@ public class MjolnirItem extends BlockItem {
         }
 
         CompoundTag data = player.getPersistentData();
-        boolean charging = player.isUsingItem() && player.getUseItem().is(ModItems.MJOLNIR.get());
+        ItemStack useStack = player.getUseItem();
+        boolean charging = player.isUsingItem() && isHammer(useStack);
+        int maxCharge = useStack.is(ModItems.STORM_BREAKER.get()) ? 40 : MAX_CHARGE;
         int charge = data.getInt(CHARGE_TAG);
 
         if (charging) {
             charge++;
-            if (charge >= MAX_CHARGE) {
+            if (charge >= maxCharge) {
+                int boostDuration = useStack.is(ModItems.STORM_BREAKER.get()) ? 900 : BOOST_DURATION_TICKS;
                 data.putInt(CHARGE_TAG, 0);
-                data.putLong(BOOST_UNTIL_TAG, player.level().getGameTime() + BOOST_DURATION_TICKS);
+                data.putLong(BOOST_UNTIL_TAG, player.level().getGameTime() + boostDuration);
                 player.stopUsingItem();
                 player.displayClientMessage(Component.translatable("message.minecraft_asgard.charged"), false);
                 return;
@@ -128,9 +135,13 @@ public class MjolnirItem extends BlockItem {
             if (player.level() instanceof ServerLevel serverLevel) {
                 spawnChargeLightning(player, serverLevel);
             }
-        } else if (charge > 0 && !isBoostActive(player)) {
+        } else if (charge > 0 && !isBoostActive(player) && player.tickCount % 4 == 0) {
             data.putInt(CHARGE_TAG, Math.max(0, charge - 1));
         }
+    }
+
+    public static boolean isHammer(ItemStack stack) {
+        return stack.is(ModItems.MJOLNIR.get()) || stack.is(ModItems.STORM_BREAKER.get());
     }
 
     private static void spawnChargeLightning(Player player, ServerLevel level) {
@@ -143,9 +154,13 @@ public class MjolnirItem extends BlockItem {
             double y = hammer.y + 4.0 * (1.0 - progress);
             level.sendParticles(CHARGE_PARTICLE, x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
             if (i == 0) {
-                level.sendParticles(ParticleTypes.FIREWORK, x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
+                level.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0.0, 0.0, 0.0, 0.0);
             }
         }
+    }
+
+    public static int getCharge(Player player) {
+        return player.getPersistentData().getInt(CHARGE_TAG);
     }
 
     public static boolean isBoostActive(Player player) {

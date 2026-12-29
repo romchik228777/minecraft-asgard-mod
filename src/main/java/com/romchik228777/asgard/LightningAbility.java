@@ -42,6 +42,26 @@ public final class LightningAbility {
         level.addFreshEntity(lightning);
     }
 
+    public static void castStorm(Level level, Player player) {
+        cast(level, player);
+        if (level.isClientSide()) {
+            return;
+        }
+
+        BlockPos center = BlockPos.containing(player.getEyePosition().add(player.getLookAngle().scale(24.0)));
+        for (int offset : new int[]{-2, 2}) {
+            LightningBolt lightning = EntityType.LIGHTNING_BOLT.create(level);
+            if (lightning == null) {
+                continue;
+            }
+            lightning.moveTo(center.getX() + offset + 0.5, center.getY(), center.getZ() + 0.5);
+            if (player instanceof ServerPlayer serverPlayer) {
+                lightning.setCause(serverPlayer);
+            }
+            level.addFreshEntity(lightning);
+        }
+    }
+
     private static LivingEntity findTarget(Level level, Player player, Vec3 start, Vec3 end) {
         Vec3 direction = end.subtract(start).normalize();
         AABB searchArea = player.getBoundingBox().expandTowards(direction.scale(RANGE)).inflate(2.0);

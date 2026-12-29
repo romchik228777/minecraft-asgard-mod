@@ -18,6 +18,8 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import org.joml.Vector3f;
@@ -83,6 +85,7 @@ public final class AsgardEvents {
 
         Player player = event.player;
         MjolnirItem.tick(player);
+        LokiAbilityManager.tick(player);
         if (player instanceof ServerPlayer serverPlayer && AsgardQuestManager.isInThroneRoom(player.blockPosition())) {
             AsgardQuestManager.onEnterThroneRoom(serverPlayer);
         }
@@ -112,6 +115,26 @@ public final class AsgardEvents {
     }
 
     @SubscribeEvent
+    public static void onGreenFlaskPickup(EntityItemPickupEvent event) {
+        if (!event.getEntity().level().isClientSide() && event.getItem().getItem().is(ModItems.GREEN_FLASK.get())
+                && event.getEntity() instanceof ServerPlayer player) {
+            LokiAbilityManager.unlock(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onMjolnirToss(ItemTossEvent event) {
+        LavaHammerManager.track(event.getEntity(), event.getPlayer());
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            LavaHammerManager.tick(event.getServer());
+        }
+    }
+
+    @SubscribeEvent
     public static void onChargedHit(LivingHurtEvent event) {
         if (event.getEntity().level().isClientSide() || !"player".equals(event.getSource().getMsgId())
                 || !(event.getSource().getEntity() instanceof Player player)) {
@@ -119,13 +142,14 @@ public final class AsgardEvents {
         }
 
         ItemStack stack = player.getMainHandItem();
-        if (!stack.is(ModItems.MJOLNIR.get()) || !MjolnirItem.isBoostActive(player)) {
+        if (!MjolnirItem.isHammer(stack) || !MjolnirItem.isBoostActive(player)) {
             return;
         }
 
-        event.setAmount(event.getAmount() * 2.0F);
+        float multiplier = stack.is(ModItems.STORM_BREAKER.get()) ? 3.0F : 2.0F;
+        event.setAmount(event.getAmount() * multiplier);
         if (event.getEntity().level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.FIREWORK, event.getEntity().getX(), event.getEntity().getY() + 1.0,
+            level.sendParticles(ParticleTypes.END_ROD, event.getEntity().getX(), event.getEntity().getY() + 1.0,
                     event.getEntity().getZ(), 8, 0.4, 0.4, 0.4, 0.05);
         }
     }

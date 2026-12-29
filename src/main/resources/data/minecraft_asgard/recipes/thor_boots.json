@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "N N",
+    "NEN"
+  ],
+  "key": {
+    "N": {"item": "minecraft:netherite_ingot"},
+    "E": {"item": "minecraft:emerald"}
+  },
+  "result": {
+    "item": "minecraft_asgard:thor_boots",
+    "count": 1
+  }
+}

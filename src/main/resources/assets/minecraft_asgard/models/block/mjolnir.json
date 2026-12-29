@@ -1,10 +1,10 @@
 {
   "parent": "block/block",
   "textures": {
-    "handle": "minecraft:block/oak_planks",
+    "handle": "minecraft:block/spruce_planks",
     "head": "minecraft:block/iron_block",
-    "gold": "minecraft:block/gold_block",
-    "rune": "minecraft:block/purple_wool",
+    "gold": "minecraft:block/deepslate",
+    "rune": "minecraft:block/blackstone",
     "particle": "minecraft:block/iron_block"
   },
   "elements": [
@@ -66,6 +66,78 @@
         "south": {"texture": "#rune"},
         "west": {"texture": "#rune"},
         "east": {"texture": "#rune"}
+      }
+    },
+    {
+      "from": [6, 2, 6],
+      "to": [10, 3, 10],
+      "faces": {
+        "down": {"texture": "#head"},
+        "up": {"texture": "#head"},
+        "north": {"texture": "#head"},
+        "south": {"texture": "#head"},
+        "west": {"texture": "#head"},
+        "east": {"texture": "#head"}
+      }
+    },
+    {
+      "from": [6, 5, 6],
+      "to": [10, 6, 10],
+      "faces": {
+        "down": {"texture": "#head"},
+        "up": {"texture": "#head"},
+        "north": {"texture": "#head"},
+        "south": {"texture": "#head"},
+        "west": {"texture": "#head"},
+        "east": {"texture": "#head"}
+      }
+    },
+    {
+      "from": [6, 8, 6],
+      "to": [10, 9, 10],
+      "faces": {
+        "down": {"texture": "#head"},
+        "up": {"texture": "#head"},
+        "north": {"texture": "#head"},
+        "south": {"texture": "#head"},
+        "west": {"texture": "#head"},
+        "east": {"texture": "#head"}
+      }
+    },
+    {
+      "from": [5, 0, 7],
+      "to": [6, 5, 8],
+      "faces": {
+        "down": {"texture": "#handle"},
+        "up": {"texture": "#handle"},
+        "north": {"texture": "#handle"},
+        "south": {"texture": "#handle"},
+        "west": {"texture": "#handle"},
+        "east": {"texture": "#handle"}
+      }
+    },
+    {
+      "from": [10, 0, 7],
+      "to": [11, 5, 8],
+      "faces": {
+        "down": {"texture": "#handle"},
+        "up": {"texture": "#handle"},
+        "north": {"texture": "#handle"},
+        "south": {"texture": "#handle"},
+        "west": {"texture": "#handle"},
+        "east": {"texture": "#handle"}
+      }
+    },
+    {
+      "from": [5, 0, 7],
+      "to": [11, 1, 8],
+      "faces": {
+        "down": {"texture": "#handle"},
+        "up": {"texture": "#handle"},
+        "north": {"texture": "#handle"},
+        "south": {"texture": "#handle"},
+        "west": {"texture": "#handle"},
+        "east": {"texture": "#handle"}
       }
     }
   ],

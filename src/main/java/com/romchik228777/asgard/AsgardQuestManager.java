@@ -130,7 +130,7 @@ public final class AsgardQuestManager {
             return;
         }
 
-        zombie.moveTo(0.5, PLAYER_Y, -4.5);
+        zombie.moveTo(0.5, PLAYER_Y, 2.5);
         zombie.setCustomName(Component.translatable("entity.minecraft_asgard.asgard_zombie").withStyle(ChatFormatting.YELLOW));
         zombie.setCustomNameVisible(true);
         zombie.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
@@ -298,11 +298,39 @@ public final class AsgardQuestManager {
     }
 
     private static void buildDecorations(ServerLevel level) {
-        level.setBlock(new BlockPos(0, FLOOR_Y + 1, -7), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
-        level.setBlock(new BlockPos(0, FLOOR_Y + 2, -7), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
-        level.setBlock(new BlockPos(0, FLOOR_Y + 1, -6), Blocks.PURPLE_WOOL.defaultBlockState(), 2);
-        for (int z = -5; z <= 7; z++) {
+        for (int step = 0; step < 4; step++) {
+            int z = -1 - step;
+            int height = step + 1;
+            for (int x = -3; x <= 3; x++) {
+                for (int y = FLOOR_Y + 1; y <= FLOOR_Y + height; y++) {
+                    level.setBlock(new BlockPos(x, y, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                }
+            }
+            level.setBlock(new BlockPos(0, FLOOR_Y + 2 + step, z), Blocks.PURPLE_CARPET.defaultBlockState(), 2);
+        }
+        for (int z = -5; z >= -7; z--) {
+            for (int x = -3; x <= 3; x++) {
+                for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 4; y++) {
+                    level.setBlock(new BlockPos(x, y, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+                }
+            }
+            level.setBlock(new BlockPos(0, FLOOR_Y + 5, z), Blocks.PURPLE_CARPET.defaultBlockState(), 2);
+        }
+        level.setBlock(new BlockPos(0, FLOOR_Y + 5, -6), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+        level.setBlock(new BlockPos(0, FLOOR_Y + 6, -6), Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+        level.setBlock(new BlockPos(0, FLOOR_Y + 5, -5), Blocks.PURPLE_WOOL.defaultBlockState(), 2);
+        for (int z = 0; z <= 7; z++) {
             level.setBlock(new BlockPos(0, FLOOR_Y + 1, z), Blocks.PURPLE_CARPET.defaultBlockState(), 2);
+        }
+        for (int z : new int[]{-4, 0, 4}) {
+            for (int x : new int[]{-5, 5}) {
+                for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 8; y++) {
+                    BlockState state = y == FLOOR_Y + 8
+                            ? Blocks.GOLD_BLOCK.defaultBlockState()
+                            : Blocks.STONE_BRICKS.defaultBlockState();
+                    level.setBlock(new BlockPos(x, y, z), state, 2);
+                }
+            }
         }
         for (int z : new int[]{-4, 0, 4}) {
             for (int y = FLOOR_Y + 4; y <= FLOOR_Y + 6; y++) {
@@ -312,5 +340,6 @@ public final class AsgardQuestManager {
         }
         level.setBlock(new BlockPos(0, ROOF_Y, 12), Blocks.SEA_LANTERN.defaultBlockState(), 2);
         level.setBlock(new BlockPos(0, ROOF_Y, -12), Blocks.SEA_LANTERN.defaultBlockState(), 2);
+        level.setBlock(new BlockPos(PALACE_MAX, FLOOR_Y + 2, 12), ModBlocks.SECRET_PORTAL_BLOCK.get().defaultBlockState(), 2);
     }
 }
